@@ -1,0 +1,102 @@
+name: KN41 Tests and coverage
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    name: 07.1 unittest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unittest
+        working-directory: lab07_1_unittest
+        run: python -m unittest -v
+
+  pytest:
+    name: 07.2 pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Run pytest
+        working-directory: lab07_2_pytest
+        run: |
+          pytest -v
+          pytest -m unit -v
+
+  coverage:
+    name: 07.3 coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab07_3_coverage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest pytest-cov coverage
+      - name: "BEFORE: only triangle test"
+        run: |
+          coverage erase
+          coverage run -m pytest check_triangle_only.py -q
+          coverage report -m
+      - name: "unittest suite"
+        run: |
+          coverage erase
+          coverage run -m unittest discover -p "test_unittest.py" -v
+          coverage report -m
+      - name: "AFTER: pytest suite"
+        run: |
+          coverage erase
+          coverage run -m pytest -v
+          coverage report -m
+      - name: "Test without assert"
+        run: |
+          coverage erase
+          coverage run -m pytest check_no_assert.py -q
+          coverage report -m
+      - name: "Without pragma: no cover (comparison)"
+        run: |
+          rm -rf /tmp/nopragma && mkdir /tmp/nopragma
+          cp app.py test_app.py .coveragerc /tmp/nopragma/
+          sed -i 's/  # pragma: no cover//' /tmp/nopragma/app.py
+          cd /tmp/nopragma
+          coverage run -m pytest -q -p no:cacheprovider
+          coverage report -m
+      - name: "pytest-cov with threshold 90% + HTML/XML"
+        run: |
+          pytest --cov=app --cov-branch --cov-report=term-missing \
+                 --cov-report=html --cov-report=xml --cov-fail-under=90
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            lab07_3_coverage/htmlcov
+            lab07_3_coverage/coverage.xml
+
+  integration:
+    name: 07.4 integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install flask pytest
+      - name: Run integration tests
+        working-directory: lab07_4_integration
+        run: pytest -m integration -v

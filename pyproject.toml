@@ -1,0 +1,29 @@
+[tool.poetry]
+name = "kn41-testing"
+version = "0.1.0"
+description = "Лабораторні роботи 07-08: тестування Python-коду та GitHub Actions"
+authors = ["Student KN-41"]
+readme = "README.md"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.10"
+flask = "^3.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
+pytest-cov = "^5.0"
+coverage = "^7.0"
+
+[tool.pytest.ini_options]
+python_files = ["test_*.py"]
+disable_test_id_escaping_and_forfeit_all_rights_to_community_support = true
+markers = [
+    "unit: швидкі юніт-тести",
+    "slow: повільні тести",
+    "integration: інтеграційні тести",
+]
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
